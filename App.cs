@@ -8,13 +8,16 @@ public class App(IEnumerable<ITemplate> templates, IDotNetService dotnet, IFileS
     public async Task RunAsync()
     {
         AnsiConsole.Write(new FigletText("ScaffoldNet").LeftJustified().Color(Color.Blue));
-        AnsiConsole.MarkupLine("[gray]v1.0 - Clean Architecture Generator[/]\n");
+        AnsiConsole.MarkupLine("[gray]v1.1 - Clean Architecture Generator[/]\n");
 
         var projectName = AnsiConsole.Ask<string>("What is the [green]Project Name[/]?");
 
-        if (Directory.Exists(projectName))
+        var currentDir = Directory.GetCurrentDirectory();
+        var fullPath = Path.Combine(currentDir, projectName);
+
+        if (Directory.Exists(fullPath))
         {
-            AnsiConsole.MarkupLine($"[red]Error:[/] Directory {projectName} already exists.");
+            AnsiConsole.MarkupLine($"[red]Error:[/] Directory {fullPath} already exists.");
             return;
         }
 
@@ -28,22 +31,41 @@ public class App(IEnumerable<ITemplate> templates, IDotNetService dotnet, IFileS
 
         if (choiceKey == exitOption) return;
 
+        var selectedTests = AnsiConsole.Prompt(
+            new MultiSelectionPrompt<string>()
+                .Title("Which tests to generate?")
+                .NotRequired()
+                .PageSize(10)
+                .AddChoices(["Unit Tests", "Integration Tests"]));
+
+        var options = new ScaffoldOptions(
+            ProjectName: projectName,
+            TargetDirectory: fullPath,
+            IncludeUnitTests: selectedTests.Contains("Unit Tests"),
+            IncludeIntegrationTests: selectedTests.Contains("Integration Tests")
+        );
+
         var selectedTemplate = templateChoices[choiceKey];
 
         await AnsiConsole.Status()
             .Spinner(Spinner.Known.Dots)
             .StartAsync($"Scaffolding {projectName}...", async ctx =>
             {
-                files.CreateDirectory(projectName);
-                files.CreateDirectory(Path.Combine(projectName, "src"));
-                files.CreateDirectory(Path.Combine(projectName, "tests"));
+                files.CreateDirectory(options.TargetDirectory);
+                files.CreateDirectory(Path.Combine(options.TargetDirectory, "src"));
+
+                if (options.IncludeUnitTests || options.IncludeIntegrationTests)
+                {
+                    files.CreateDirectory(Path.Combine(options.TargetDirectory, "tests"));
+                }
 
                 ctx.Status("Creating Solution...");
-                await dotnet.NewSlnAsync(projectName, projectName);
+                await dotnet.NewSlnAsync(options.ProjectName, options.TargetDirectory);
 
-                await selectedTemplate.ExecuteAsync(projectName, ctx);
+                await selectedTemplate.ExecuteAsync(options, ctx);
             });
 
-        AnsiConsole.MarkupLine($"\n[bold green]Success![/] Project [cyan]{projectName}[/] created.");
+        AnsiConsole.MarkupLine($"\n[bold green]Success![/] Project created at:");
+        AnsiConsole.MarkupLine($"[yellow]{options.TargetDirectory}[/]");
     }
 }

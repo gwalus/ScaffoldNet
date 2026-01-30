@@ -5,5 +5,5 @@ namespace ScaffoldNet.Interfaces;
 public interface ITemplate
 {
     string Name { get; }
-    Task ExecuteAsync(string projectName, StatusContext ctx);
+    Task ExecuteAsync(ScaffoldOptions options, StatusContext ctx);
 }

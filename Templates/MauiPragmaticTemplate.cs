@@ -7,53 +7,62 @@ public class MauiPragmaticTemplate(IDotNetService dotnet, IFileService files) : 
 {
     public string Name => "MAUI Pragmatic (Core + Infra + MAUI)";
 
-    public async Task ExecuteAsync(string projectName, StatusContext ctx)
+    public async Task ExecuteAsync(ScaffoldOptions options, StatusContext ctx)
     {
-        var coreName = $"{projectName}.Core";
+        var root = options.TargetDirectory;
+        var name = options.ProjectName;
+
+        var coreName = $"{name}.Core";
         var corePath = $"src/{coreName}";
 
         ctx.Status("Building Core...");
-        await dotnet.NewProjectAsync("classlib", coreName, corePath, projectName);
-        await dotnet.SlnAddAsync(corePath, projectName);
-        await dotnet.AddPackageAsync(corePath, "CommunityToolkit.Mvvm", projectName);
+        await dotnet.NewProjectAsync("classlib", coreName, corePath, root);
+        await dotnet.SlnAddAsync(corePath, root);
+        await dotnet.AddPackageAsync(corePath, "CommunityToolkit.Mvvm", root);
 
-        files.CreatePlaceholderClass(Path.Combine(projectName, corePath, "ViewModels"), $"{coreName}.ViewModels", "BaseViewModel", "public partial class BaseViewModel : CommunityToolkit.Mvvm.ComponentModel.ObservableObject {}");
+        files.CreatePlaceholderClass(Path.Combine(root, corePath, "ViewModels"), $"{coreName}.ViewModels", "BaseViewModel", "public partial class BaseViewModel : CommunityToolkit.Mvvm.ComponentModel.ObservableObject {}");
 
-        var infraName = $"{projectName}.Infrastructure";
+        var infraName = $"{name}.Infrastructure";
         var infraPath = $"src/{infraName}";
 
         ctx.Status("Building Infrastructure...");
-        await dotnet.NewProjectAsync("classlib", infraName, infraPath, projectName);
-        await dotnet.SlnAddAsync(infraPath, projectName);
-        await dotnet.AddReferenceAsync(infraPath, corePath, projectName);
-        await dotnet.AddPackageAsync(infraPath, "Microsoft.EntityFrameworkCore.Sqlite", projectName);
+        await dotnet.NewProjectAsync("classlib", infraName, infraPath, root);
+        await dotnet.SlnAddAsync(infraPath, root);
+        await dotnet.AddReferenceAsync(infraPath, corePath, root);
+        await dotnet.AddPackageAsync(infraPath, "Microsoft.EntityFrameworkCore.Sqlite", root);
 
-        files.CreatePlaceholderClass(Path.Combine(projectName, infraPath, "Services"), $"{infraName}.Services", "ApiService", "public class ApiService {}");
+        files.CreatePlaceholderClass(Path.Combine(root, infraPath, "Services"), $"{infraName}.Services", "ApiService", "public class ApiService {}");
 
-        var mauiName = $"{projectName}.MAUI";
+        var mauiName = $"{name}.MAUI";
         var mauiPath = $"src/{mauiName}";
 
         ctx.Status("Building MAUI App...");
-        await dotnet.NewProjectAsync("maui", mauiName, mauiPath, projectName);
-        await dotnet.SlnAddAsync(mauiPath, projectName);
-        await dotnet.AddReferenceAsync(mauiPath, corePath, projectName);
-        await dotnet.AddReferenceAsync(mauiPath, infraPath, projectName);
+        await dotnet.NewProjectAsync("maui", mauiName, mauiPath, root);
+        await dotnet.SlnAddAsync(mauiPath, root);
+        await dotnet.AddReferenceAsync(mauiPath, corePath, root);
+        await dotnet.AddReferenceAsync(mauiPath, infraPath, root);
 
-        var unitTestName = $"{projectName}.UnitTests";
-        var unitTestPath = $"tests/{unitTestName}";
+        if (options.IncludeUnitTests)
+        {
+            var unitTestName = $"{name}.UnitTests";
+            var unitTestPath = $"tests/{unitTestName}";
 
-        ctx.Status("Building Unit Tests...");
-        await dotnet.NewProjectAsync("xunit", unitTestName, unitTestPath, projectName);
-        await dotnet.SlnAddAsync(unitTestPath, projectName);
-        await dotnet.AddReferenceAsync(unitTestPath, corePath, projectName);
+            ctx.Status("Building Unit Tests...");
+            await dotnet.NewProjectAsync("xunit", unitTestName, unitTestPath, root);
+            await dotnet.SlnAddAsync(unitTestPath, root);
+            await dotnet.AddReferenceAsync(unitTestPath, corePath, root);
+        }
 
-        var intTestName = $"{projectName}.IntegrationTests";
-        var intTestPath = $"tests/{intTestName}";
+        if (options.IncludeIntegrationTests)
+        {
+            var intTestName = $"{name}.IntegrationTests";
+            var intTestPath = $"tests/{intTestName}";
 
-        ctx.Status("Building Integration Tests...");
-        await dotnet.NewProjectAsync("xunit", intTestName, intTestPath, projectName);
-        await dotnet.SlnAddAsync(intTestPath, projectName);
-        await dotnet.AddReferenceAsync(intTestPath, infraPath, projectName);
-        await dotnet.AddReferenceAsync(intTestPath, corePath, projectName);
+            ctx.Status("Building Integration Tests...");
+            await dotnet.NewProjectAsync("xunit", intTestName, intTestPath, root);
+            await dotnet.SlnAddAsync(intTestPath, root);
+            await dotnet.AddReferenceAsync(intTestPath, infraPath, root);
+            await dotnet.AddReferenceAsync(intTestPath, corePath, root);
+        }
     }
 }

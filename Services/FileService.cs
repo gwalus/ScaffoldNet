@@ -1,5 +1,7 @@
 ﻿using ScaffoldNet.Interfaces;
 
+namespace ScaffoldNet.Services;
+
 public class FileService : IFileService
 {
     public void CreateDirectory(string path)
@@ -7,20 +9,16 @@ public class FileService : IFileService
         Directory.CreateDirectory(path);
     }
 
-    public void CreateFile(string path, string content)
+    public void CreatePlaceholderClass(string rootPath, string namespaceName, string className, string content)
     {
-        var dir = Path.GetDirectoryName(path);
+        var fullPath = Path.Combine(rootPath, $"{className}.cs");
+        var dir = Path.GetDirectoryName(fullPath);
         if (!Directory.Exists(dir))
         {
             Directory.CreateDirectory(dir!);
         }
-        File.WriteAllText(path, content);
-    }
 
-    public void CreatePlaceholderClass(string rootPath, string namespaceName, string className, string content)
-    {
-        var fullPath = Path.Combine(rootPath, $"{className}.cs");
         var finalContent = $"namespace {namespaceName};\n\n{content}";
-        CreateFile(fullPath, finalContent);
+        File.WriteAllText(fullPath, finalContent);
     }
 }
